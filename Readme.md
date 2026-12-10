@@ -53,7 +53,7 @@ FIRST_CRUD_API/
 
 Before you begin, ensure you have the following installed:
 
-- [Node.js](https://nodejs.org/) (version 12 or higher)
+- [Node.js](https://nodejs.org/) (version 18 or higher)
 - [npm](https://www.npmjs.com/) (comes with Node.js)
 
 ### Installation
