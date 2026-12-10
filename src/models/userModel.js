@@ -1,5 +1,5 @@
-const mongoose = require('mongoose');
-const  bcrypt = require('bcrypt') 
+const mongoose = require('mongoose')
+const bcrypt = require('bcrypt')
 
 const userSchema = new mongoose.Schema({
     username: {
@@ -23,13 +23,12 @@ const userSchema = new mongoose.Schema({
 })
 
 
-const User = mongoose.model('user',userSchema)
-
-userSchema.pre('save', async function(next){
-        const salt = bcrypt.genSalt()
-        this.password = await bcrypt.hash(this.password,salt)
-        console.log(this.password)
-    next()
+userSchema.pre('save', async function () {
+    if (this.isModified('password')) {
+        this.password = await bcrypt.hash(this.password, 10)
+    }
 })
+
+const User = mongoose.model('user', userSchema)
 
 module.exports = User

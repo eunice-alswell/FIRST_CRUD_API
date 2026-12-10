@@ -81,124 +81,76 @@ npm start
 ```
 
 The application should now be running on `http://localhost:3000` (or the port specified in your configuration).
+Set `DBLINK` to your MongoDB connection string before starting the server. `PORT` is optional and defaults to `3000`.
 
-For development with auto-restart:
-```bash
-npm run dev
-```
+The `npm start` script uses Nodemon to restart the server when files change.
 
 ## 🔌 API Endpoints
 
-The API provides the following endpoints:
+The API provides the following user endpoints:
 
-### Create
+### Create a user
 ```http
-POST /api/items
+POST /api/user/new
 Content-Type: application/json
 
 {
-  "name": "Item name",
-  "description": "Item description"
+  "username": "sampleuser",
+  "email": "sample@example.com",
+  "password": "securepassword"
 }
 ```
 
-### Read All
+The response contains the new user (without its password); use its `_id` for updates and deletes.
+
+### Find a user by username
 ```http
-GET /api/items
+GET /api/user/username?username=sampleuser
 ```
 
-### Read One
+### Update a user
 ```http
-GET /api/items/:id
-```
-
-### Update
-```http
-PUT /api/items/:id
+PUT /api/user/update/:id
 Content-Type: application/json
 
 {
-  "name": "Updated name",
-  "description": "Updated description"
+  "email": "updated@example.com"
 }
 ```
 
-### Delete
+Only the supplied `username`, `email`, and `password` fields are updated. Passwords are hashed before being stored.
+
+### Delete a user
 ```http
-DELETE /api/items/:id
+DELETE /api/user/delete/:id
 ```
 
 ## 💡 Usage Examples
 
 ### Using cURL
 
-**Create a new item:**
+**Create a new user:**
 ```bash
-curl -X POST http://localhost:3000/api/items \
+curl -X POST http://localhost:3000/api/user/new \
   -H "Content-Type: application/json" \
-  -d '{"name":"Sample Item","description":"This is a sample item"}'
+  -d '{"username":"sampleuser","email":"sample@example.com","password":"securepassword"}'
 ```
 
-**Get all items:**
+**Find a user by username:**
 ```bash
-curl http://localhost:3000/api/items
+curl "http://localhost:3000/api/user/username?username=sampleuser"
 ```
 
-**Get a specific item:**
+**Update a user (replace `USER_ID` with the returned `_id`):**
 ```bash
-curl http://localhost:3000/api/items/1
-```
-
-**Update an item:**
-```bash
-curl -X PUT http://localhost:3000/api/items/1 \
+curl -X PUT http://localhost:3000/api/user/update/USER_ID \
   -H "Content-Type: application/json" \
-  -d '{"name":"Updated Item","description":"Updated description"}'
+  -d '{"email":"updated@example.com"}'
 ```
 
-**Delete an item:**
+**Delete a user:**
 ```bash
-curl -X DELETE http://localhost:3000/api/items/1
-```
-
-### Using JavaScript/Fetch
-
-```javascript
-// Create
-fetch('http://localhost:3000/api/items', {
-  method: 'POST',
-  headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify({
-    name: 'New Item',
-    description: 'Item description'
-  })
-})
-.then(response => response.json())
-.then(data => console.log(data));
-
-// Read
-fetch('http://localhost:3000/api/items')
-  .then(response => response.json())
-  .then(data => console.log(data));
-
-// Update
-fetch('http://localhost:3000/api/items/1', {
-  method: 'PUT',
-  headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify({
-    name: 'Updated Item',
-    description: 'Updated description'
-  })
-})
-.then(response => response.json())
-.then(data => console.log(data));
-
-// Delete
-fetch('http://localhost:3000/api/items/1', {
-  method: 'DELETE'
-})
-.then(response => response.json())
-.then(data => console.log(data));
+curl -X DELETE http://localhost:3000/api/user/delete/USER_ID
 ```
 
 ## 📝 License

@@ -1,93 +1,117 @@
-const User = require ('../models/userModel')
+const User = require('../models/userModel')
 
-const handleError= (error) => {
-    let err = {username : '', email : '', password : ''}
+const userFields = ['username', 'email', 'password']
 
-    if(error.message === 'incorrect username'){
-        err.username = 'that username does not exit'
+const serializeUser = (user) => {
+    const result = user.toObject()
+    delete result.password
+    return result
+}
+
+const sendError = (res, error) => {
+    if (error.name === 'ValidationError' || error.name === 'CastError' || error.code === 11000) {
+        const warnings = {}
+
+        if (error.errors) {
+            Object.keys(error.errors).forEach((field) => {
+                warnings[field] = error.errors[field].message
+            })
+        }
+
+        if (error.code === 11000) {
+            const fields = error.keyPattern || error.keyValue || {}
+            Object.keys(fields).forEach((field) => {
+                warnings[field] = `that ${field} is already registered`
+            })
+        }
+
+        if (error.name === 'CastError') {
+            warnings[error.path] = 'Invalid value'
+        }
+
+        return res.status(400).json({ message: 'Invalid user data', warnings })
     }
 
-    if (error.message === 'incorrect email'){
-        err.email = 'that email is not valid'
-    }
-
-    if (error.message === 'incorrect password'){
-        err.password = 'the password is incorrect'
-    }
-
-    if (error.code === '11000'){
-        err.email   = 'that email is registered already'
-    }
-    
-    if (error.message.includes('user validation failed')){
-        Object.values(error.errors).forEach(({properties}) => {
-            err[properties.path] = properties.message
-        })
-    }
-
-
-    return err
+    console.error('User request failed:', error)
+    return res.status(500).json({ message: 'An unexpected error occurred' })
 }
 
 const userCtrl = {}
 
-//  create a User = POST method
-userCtrl.createUser = async(req,res) =>{
-    try{
-        let newUser  = new User(req.body)
-        let result = await newUser.save()
-        res.status(200).send({message: 'Your account has been created',result})
-    } catch(error) {
-        const warnings = handleError(error)
-        res.status(400).json({warnings})
+userCtrl.createUser = async (req, res) => {
+    try {
+        const newUser = new User(req.body || {})
+        const result = await newUser.save()
+        return res.status(201).json({
+            message: 'Your account has been created',
+            user: serializeUser(result)
+        })
+    } catch (error) {
+        return sendError(res, error)
     }
 }
 
+userCtrl.getUserDetails = async (req, res) => {
+    const username = req.query.username
+    if (!username) {
+        return res.status(400).json({ message: 'A username query parameter is required' })
+    }
+
+    try {
+        const user = await User.findOne({ username })
+        if (!user) {
+            return res.status(404).json({ message: 'User not found' })
+        }
+
+        return res.status(200).json({
+            message: 'User found',
+            user: serializeUser(user)
+        })
+    } catch (error) {
+        return sendError(res, error)
+    }
+}
+
+userCtrl.UpdateUserDetail = async (req, res) => {
+    const updates = {}
+    userFields.forEach((field) => {
+        if (Object.prototype.hasOwnProperty.call(req.body || {}, field)) {
+            updates[field] = req.body[field]
+        }
+    })
+
+    if (Object.keys(updates).length === 0) {
+        return res.status(400).json({ message: 'At least one user field must be provided' })
+    }
+
+    try {
+        const user = await User.findById(req.params.id)
+        if (!user) {
+            return res.status(404).json({ message: 'User not found' })
+        }
+
+        user.set(updates)
+        const result = await user.save()
+        return res.status(200).json({
+            message: 'User updated successfully',
+            user: serializeUser(result)
+        })
+    } catch (error) {
+        return sendError(res, error)
+    }
+}
+
+userCtrl.deleteUserDetails = async (req, res) => {
+    try {
+        const user = await User.findByIdAndDelete(req.params.id)
+        if (!user) {
+            return res.status(404).json({ message: 'User not found' })
+        }
+
+        return res.status(200).json({ message: 'Your account has been deleted' })
+    } catch (error) {
+        return sendError(res, error)
+    }
+}
 
 module.exports = userCtrl
-
-//read a user detail = GET method
-
-userCtrl.getUserDetails = async (req,res) =>{
-    try{
-        let user = await User.find({username: req.body.username})
-        if(!user){
-            res.status(400).send({message: 'User does not exit'})
-        }
-        else{
-            res.status(200).send ({message: ' This user exit, hurayy',user})
-        }
-
-    } catch(erro){
-        const warnings = handleError(error)
-        res.status(400).json({warnings})
-    }
-}
-
-//update a user detail = UPDATE/PUT method
-
-userCtrl.UpdateUserDetail = async (req,res) =>{
-
-    const {username,email,password} = req.body
-
-    try{
-       let user = await User.findOneAndupdate({_id: req.params.id},{username,email,password})
-        res.status(200).send({message: 'updated successfully',user})
-    }
-    catch(error){
-        const warnings = handleError(error)
-        res.status(400).json({warnings})
-    }
-}
-
-//delete a user details = DELETE method
-
-userCtrl.deleteUserDetails = async (req,res) =>{
-    try{
-        let user = await User.findOneAndupdate({_id: req.params.id})
-        res.status(200).send({message: 'Your account is deleted'})
-    }
-    catch(error){
-        console.log(error)
-    }
-}

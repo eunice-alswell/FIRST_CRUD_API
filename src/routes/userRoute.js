@@ -10,17 +10,15 @@ const {
 } = require('../controllers/userController')
 
 
-//route for creating and account
+// Create an account.
 router.post('/api/user/new',createUser)
 
-//route for getting an ccount details
-
+// Find an account by username.
 router.get('/api/user/username',getUserDetails)
 
-//route for updating an account details
-router.put('/api/user/update',UpdateUserDetail)
+// Update or delete an account by its MongoDB id.
+router.put('/api/user/update/:id',UpdateUserDetail)
 
-//route for deleting an account 
-router.delete('/api/user/delete',deleteUserDetails)
+router.delete('/api/user/delete/:id',deleteUserDetails)
 
 module.exports = router
